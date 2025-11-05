@@ -1,0 +1,60 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { getWordFrequency } from "@utils/wordcloud-utils";
+import { siteConfig } from "@/config";
+
+const wordFrequency = await getWordFrequency();
+---
+
+<Layout title="词云" description="博客文章词云" isHomePage={false} enableBanner={true}>
+  <div class="flex flex-col items-center justify-center min-h-screen py-8">
+    <h1 class="text-4xl font-bold mb-8">词云</h1>
+    <div id="wordcloud-container" class="w-full max-w-4xl h-96"></div>
+  </div>
+
+  <!-- 加载D3.js和D3-cloud -->
+  <script is:inline src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <script is:inline src="https://cdn.jsdelivr.net/npm/d3-cloud@1.2.7"></script>
+
+  <script is:inline define:vars={{ wordFrequency }}>
+    // 设置画布尺寸
+    const width = 800;
+    const height = 600;
+
+    // 创建SVG元素
+    const svg = d3.select('#wordcloud-container')
+      .append('svg')
+      .attr('width', width)
+      .attr('height', height)
+      .append('g')
+      .attr('transform', `translate(${width / 2}, ${height / 2})`);
+
+    // 生成颜色比例尺
+    const colorScale = d3.scaleOrdinal()
+      .domain(wordFrequency.map(d => d.word))
+      .range(d3.schemeCategory10);
+
+    // 生成词云布局
+    d3.layout.cloud()
+      .size([width, height])
+      .words(wordFrequency.map(d => ({text: d.word, size: d.count * 2})))
+      .padding(5)
+      .rotate(() => Math.floor(Math.random() * 2) * 90)
+      .fontSize(d => d.size)
+      .on('end', draw)
+      .start();
+
+    // 绘制词云
+    function draw(words) {
+      svg.selectAll('text')
+        .data(words)
+        .enter()
+        .append('text')
+        .style('font-size', d => `${d.size}px`)
+        .style('fill', d => colorScale(d.text))
+        .attr('text-anchor', 'middle')
+        .attr('transform', d => `translate(${d.x}, ${d.y})rotate(${d.rotate})`)
+        .text(d => d.text);
+    }
+  </script>
+</Layout>
